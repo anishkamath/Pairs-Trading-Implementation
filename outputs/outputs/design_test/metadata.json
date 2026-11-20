@@ -1,0 +1,77 @@
+{
+  "selection_policy": "Fixed seven-pair economic watchlist; each pair becomes eligible after 252-session pair-price coverage.",
+  "research_role": "Activity diagnostic only; it deliberately removes the daily cointegration/stability gate and is not a validated strategy.",
+  "hedge_mode": "rehedge",
+  "signal_model": "60 prior daily closes; signal close evaluated out of sample; next-session open execution.",
+  "position_model": "The preceding lookback alpha, beta, and residual scale update daily; at each next open legs are rebalanced to the updated hedge, and turnover is charged.",
+  "exit_rules": "Exit on z-score crossing zero, +/-4 z hard stop, or non-positive updated hedge beta.",
+  "entry_z": 2.0,
+  "exit_z": 0.0,
+  "stop_z": 4.0,
+  "zstar_grid": [
+    0.5,
+    1.0,
+    1.5,
+    2.0,
+    2.5
+  ],
+  "zstar_walkforward": {
+    "method": "annual prequential time-series validation; at each January, select from the trailing training window and apply to the next calendar year",
+    "training_years": 3,
+    "minimum_completed_training_trades": 5,
+    "selection_objective": "highest annualized Sharpe of daily fixed-capital returns net of the configured selection cost",
+    "selection_cost_bps_per_turnover": 1.0,
+    "fallback_entry_z": 2.0
+  },
+  "variant_grid": {
+    "enabled": false,
+    "lookbacks": [
+      60,
+      120,
+      252
+    ],
+    "hedge_modes": [
+      "rehedge",
+      "frozen"
+    ],
+    "entry_z_values": [
+      0.5,
+      1.0,
+      1.5,
+      2.0,
+      2.5
+    ]
+  },
+  "costs_bps_per_turnover": [
+    0.0,
+    1.0,
+    5.0,
+    10.0
+  ],
+  "kalman_filter": {
+    "model": "Two-state random walk on log-price intercept and hedge beta.",
+    "signal_timing": "One-step-ahead innovation at close t uses the state through t-1; current close updates state; posterior hedge is used at next-session open.",
+    "process_noise_alpha": 1e-07,
+    "process_noise_beta": 1e-07,
+    "measurement_variance_scale": 1.0,
+    "initialization": "OLS on first 60 aligned closes; measurement variance initialized from residual variance.",
+    "limitations": [
+      "Fixed process-noise settings are exploratory and not tuned.",
+      "Kalman uses predictive-innovation scaling, so both hedge adaptation and z-score scale differ from OLS."
+    ]
+  },
+  "portfolio_account": {
+    "starting_capital_units": 7.0,
+    "pair_gross_notional_units": 1.0,
+    "gross_leverage_target": 1.0,
+    "marking_note": "Pair targets are one gross unit each and at most seven pairs are open; closing gross leverage can drift modestly above 1x between rebalances.",
+    "return_method": "Daily net dollar P&L divided by seven starting capital units; fixed notional, no compounding, unused capital earns zero.",
+    "exposure_metrics": "Daily close gross and signed net exposure are recorded, including leverage versus starting capital."
+  },
+  "pnl_normalization": "Each trade starts at one unit of gross pair notional. Summed trade P&L is un-compounded, not a portfolio return.",
+  "limitations": [
+    "The fixed z=2 activity result and threshold sensitivity use the already-inspected 2006-2026 sample; they are not confirmatory holdout results.",
+    "The annual z-threshold walk-forward is causal by fold, but repeated use of this inspected history remains exploratory rather than a pristine final holdout.",
+    "Daily adjusted OHLC execution is approximate; spread, borrow, financing, and market impact are omitted."
+  ]
+}
